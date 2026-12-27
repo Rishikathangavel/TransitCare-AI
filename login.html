@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block body %}<div class="mx-auto" style="max-width:420px">
+<h1 class="text-white text-center my-3"><i class="bi bi-bus-front"></i> TransitCare AI</h1>
+<form method="post" class="card"><input type="hidden" name="csrf" value="{{session.csrf}}">
+<h5><i class="bi bi-box-arrow-in-right"></i> Sign in</h5>
+<select name="role" class="form-select mb-2">{% for r in ["passenger","admin","driver","conductor"] %}<option value="{{r}}">{{r|title}} portal</option>{% endfor %}</select>
+<input name="email" type="email" class="form-control mb-2" placeholder="Email" required><input name="password" type="password" class="form-control mb-2" placeholder="Password" required>
+<button class="btn btn-primary"><i class="bi bi-box-arrow-in-right"></i> Sign in</button></form>
+<details class="card"><summary><i class="bi bi-person-plus"></i> Create passenger account</summary><form method="post">
+<input type="hidden" name="csrf" value="{{session.csrf}}"><input type="hidden" name="mode" value="register">
+<input name="name" class="form-control my-2" placeholder="Name" required><input name="email" type="email" class="form-control mb-2" placeholder="Email" required><input name="password" type="password" minlength="8" class="form-control mb-2" placeholder="Password (8+)" required><button class="btn btn-success">Register</button></form></details></div>{% endblock %}
