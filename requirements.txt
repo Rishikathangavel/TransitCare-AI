@@ -1,0 +1,14 @@
+Flask
+Flask-SQLAlchemy
+PyMySQL
+scikit-learn
+cryptography
+Flask
+Flask-SQLAlchemy
+PyMySQL
+scikit-learn
+cryptography
+gunicorn
+psycopg[binary]
+numpy
+pandas

@@ -1,0 +1,76 @@
+{% extends "base.html" %}{% block body %}
+{% macro tok() %}<input type="hidden" name="csrf" value="{{session.csrf}}">{% endmacro %}
+{% macro bussel() %}<select name="bus_id" class="form-select mb-2"><option value="">Bus (if known)</option>{% for b in buses %}<option value="{{b.id}}">{{b.number}} · Route {{b.route}}</option>{% endfor %}</select>{% endmacro %}
+<div class="card d-flex flex-row justify-content-between align-items-center">
+<div><i class="bi bi-person-circle fs-3"></i> <b>{{u.name}}</b> · {{u.role|title}} {% if u.emp %}<span class="badge bg-warning text-dark">DEMO DATA {{u.emp}}</span>{% endif %}
+{% if u.bus %}<div>Bus {{u.bus.number}} ({{u.bus.kind}}), Route {{u.bus.route}}</div>{% endif %}</div>
+<form method="post" action="/logout">{{tok()}}<button class="btn btn-outline-danger"><i class="bi bi-box-arrow-right"></i> Sign out</button></form></div>
+{% if stats %}<div data-s="over" class="row g-2">{% for k,v in stats.items() %}<div class="col-4 col-md"><div class="card text-center stat c{{loop.index0%4}}"><h3>{{v}}</h3>{{k}}</div></div>{% endfor %}</div>
+<div data-s="over" class="card"><h5><i class="bi bi-bar-chart"></i> Complaints by category</h5><canvas id="ch"></canvas><a href="/export.csv" class="btn btn-sm btn-dark"><i class="bi bi-download"></i> Export CSV</a></div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script><script>new Chart(ch,{type:"bar",data:{labels:{{chart.keys()|list|tojson}},datasets:[{label:"Complaints",data:{{chart.values()|list|tojson}}}]}})</script>{% endif %}
+<div data-s="over" class="card"><h5><i class="bi bi-bell"></i> Notifications</h5>{% for n in notes %}<div>{{n.msg}}</div>{% else %}<div>No notifications yet.</div>{% endfor %}</div>
+<div data-s="routes" class="card"><h5><i class="bi bi-signpost-split"></i> Routes and buses</h5>
+<form class="row g-2">{% for k,l in [("src","From"),("dst","To")] %}<div class="col"><select name="{{k}}" class="form-select"><option value="">{{l}}</option>{% for s in stops %}<option {{'selected' if request.args.get(k)==s}}>{{s}}</option>{% endfor %}</select></div>{% endfor %}<div class="col-auto"><button class="btn btn-primary"><i class="bi bi-search"></i></button></div></form>
+{% if request.args.get("src") and not found %}<p>No direct route in that direction.</p>{% endif %}
+{% for n,r in routes.items() if not found or n in found %}<details><summary><b>Route {{n}}</b> {{r[0]}}</summary><ol>{% for s in r[1] %}<li>{{s}}</li>{% endfor %}</ol></details>
+<div class="mb-2">{% for b in buses if b.route==(n-1)%4+1 %}<span class="badge bg-primary">{{b.number}}{% for s in scheds if s.bus_id==b.id %} {{(s.time|back if n>4 else s.time)|t12}}{{' (sample)' if s.sample}}{% endfor %}</span> {% endfor %}</div>{% endfor %}</div>
+{% if u.role!="admin" %}<form method="post" action="/act/complaint" enctype="multipart/form-data" data-s="comp" class="card">{{tok()}}<h5><i class="bi bi-chat-left-text"></i> Raise a complaint</h5>{% if u.role=="passenger" %}{{bussel()}}{% endif %}<textarea name="text" class="form-control mb-2" required></textarea><input type="file" name="photo" accept="image/png,image/jpeg" class="form-control mb-2"><button class="btn btn-danger">Send complaint</button></form>
+<form method="post" action="/act/report" data-s="comp" class="card">{{tok()}}<h5><i class="bi bi-clipboard-plus"></i> Reports, trips and help</h5><select name="kind" class="form-select mb-2">{% for k in kinds %}<option>{{k}}</option>{% endfor %}</select>{% if u.role=="passenger" %}{{bussel()}}<small>Emergency: also call 112.</small>{% endif %}<input name="text" class="form-control mb-2" placeholder="Details"><button class="btn btn-primary">Send</button></form>{% endif %}
+<div data-s="comp" class="card"><h5><i class="bi bi-list-check"></i> Complaints</h5>{% for c in comps %}<div class="border-bottom py-2"><b>#{{c.id}}</b> <span class="badge bg-info text-dark">{{c.category}}</span> <span class="badge bg-secondary">{{c.status}}</span> {{c.bus.number if c.bus}}<div>{{c.text}}</div>{% if c.photo %}<img src="{{url_for('static',filename='uploads/'+c.photo)}}" width="120">{% endif %}
+{% for l in logs[c.id] %}<small class="d-block">{{l.by}}: {{l.note}}</small>{% endfor %}
+{% if u.role=="admin" %}<form method="post" action="/act/status">{{tok()}}<input type="hidden" name="id" value="{{c.id}}">{{bussel()}}<select name="status" class="form-select mb-2">{% for s in STATUS %}<option {{'selected' if s==c.status}}>{{s}}</option>{% endfor %}</select><input name="note" class="form-control mb-2" placeholder="Findings, action or reason"><button class="btn btn-sm btn-primary">Update</button></form>
+{% elif u.role!="passenger" and c.shared and c.user_id!=u.id %}<form method="post" action="/act/explain">{{tok()}}<input type="hidden" name="id" value="{{c.id}}"><input name="text" class="form-control mb-1" placeholder="Your explanation" required><button class="btn btn-sm btn-warning">Send explanation</button></form>{% endif %}</div>{% else %}No complaints yet.{% endfor %}</div>
+<div data-s="comp" class="card"><h5><i class="bi bi-journal-text"></i> Reports</h5>{% for r in reports %}<div>{{r.kind}} · {{r.user.name}} · {{r.bus.number if r.bus}}: {{r.text}}{% if r.id in done %} <span class="badge bg-success">Solved: {{done[r.id]}}</span>{% elif u.role=="admin" %}<form method="post" action="/solve" class="d-flex gap-1">{{tok()}}<input type="hidden" name="id" value="{{r.id}}"><input name="note" class="form-control form-control-sm" placeholder="What was done" required><button class="btn btn-sm btn-success">Solved</button></form>{% endif %}</div>{% else %}No reports yet.{% endfor %}</div>
+{% if u.role=="admin" %}<div data-s="manage" class="card"><h5><i class="bi bi-gear"></i> Manage buses, schedules and staff</h5>
+<form method="post" action="/act/bus" class="mb-2">{{tok()}}<input name="number" class="form-control" placeholder="New bus number" required><select name="route" class="form-select">{% for n in routes if n<5 %}<option value="{{n}}">Route {{n}}</option>{% endfor %}</select><button class="btn btn-sm btn-success">Add bus</button></form>
+<form method="post" action="/act/schedule" class="mb-2">{{tok()}}{{bussel()}}<input type="time" name="time" class="form-control" required><button class="btn btn-sm btn-success">Add departure</button></form>
+<form method="post" action="/act/delschedule" class="mb-2">{{tok()}}<select name="id" class="form-select">{% for s in scheds %}<option value="{{s.id}}">{{s.bus.number}} {{s.time|t12}}</option>{% endfor %}</select><button class="btn btn-sm btn-outline-danger">Remove departure</button></form>
+<form method="post" action="/act/delbus" class="mb-3">{{tok()}}{{bussel()}}<button class="btn btn-sm btn-outline-danger">Delete bus</button></form>
+</div>{% endif %}<nav class="side">{% for k,i,l in [("over","speedometer2","Overview"),("live","geo-alt","Live map"),("tree","diagram-3","Bus map"),("routes","signpost-split","Routes"),("comp","chat-dots","Complaints"),("staff","people","Staff"),("log","clock-history","Activity"),("manage","gear","Manage")] if u.role=="admin" or k not in ["log","manage","staff"] %}<a href="#{{k}}" data-t="{{k}}"><i class="bi bi-{{i}}"></i><span>{{l}}</span></a>{% endfor %}</nav>
+<div data-s="over" class="card">{% for k,v in duty_chart.items() %}<div>{{k}}: <b>{{v}}</b></div>{% endfor %}</div>
+{% if u.role in ["driver","conductor"] %}<a data-s="over" class="btn btn-light mb-2" href="/staff/{{u.id}}">My profile</a>{% endif %}
+{% if u.role=="admin" %}<div data-s="staff" class="card"><h5><i class="bi bi-people"></i> All staff</h5><form method="post" action="/staff/new" class="mb-2">{{tok()}}<input name="name" class="form-control" placeholder="New staff name" required><select name="role" class="form-select"><option value="driver">Driver</option><option value="conductor">Conductor</option></select><button class="btn btn-success btn-sm">Add staff</button></form><input class="form-control mb-2 find" placeholder="Search name or bus">
+{% for x in staff|sort(attribute="role",reverse=true) %}<a class="item d-block border-bottom py-2" href="/staff/{{x.id}}"><i class="bi bi-folder-fill text-warning"></i> <b>{{x.name}}</b> · {{x.role}} · {{x.bus.number if x.bus else 'Reserve'}} {{'🟢' if x.id in on else '⚪'}}</a>{% endfor %}</div>{% endif %}
+<div data-s="over" class="row g-2">{% for id,t in [("duty","Staff duty"),("rt","Buses per route")] %}<div class="col-md-6"><div class="card"><h5>{{t}}</h5><canvas id="{{id}}"></canvas></div></div>{% endfor %}</div>
+{% if u.role in ["driver","conductor"] %}<form data-s="over" method="post" action="/live/duty" class="card">{{tok()}}<button class="btn btn-{{'danger' if u.id in on else 'success'}}"><i class="bi bi-power"></i> {{'End duty' if u.id in on else 'Start duty'}}</button>{% if u.role=="driver" and u.id in on %}<small id="gps">Waiting for GPS. Keep this page open.</small>{% endif %}</form>{% endif %}
+<div data-s="live" class="card"><h5><i class="bi bi-geo-alt"></i> Live map</h5><select id="pick" class="form-select mb-2">{% for b in buses %}<option value="{{b.id}}" data-r="{{b.route}}" {{'selected' if u.bus_id==b.id}}>{{b.number}} · Route {{b.route}}</option>{% endfor %}</select>
+<select id="dir" class="form-select mb-2"><option value="0">Going (from Chathiram)</option><option value="4">Return (to Chathiram)</option></select>
+{% for b in buses %}<div class="crew" data-b="{{b.id}}">{% for x in staff if x.bus_id==b.id %}<div><i class="bi bi-person-badge"></i> {{x.role|title}}: {{x.name}} ({{x.emp}}) <span class="badge bg-{{'success' if x.id in on else 'secondary'}}">{{'On duty' if x.id in on else 'Off duty'}}</span></div>{% else %}No crew assigned.{% endfor %}</div>{% endfor %}
+<div id="state" class="fw-bold"></div><small>Stop positions are estimates for the demo. Lines are not actual roads.</small><div id="map" style="height:340px"></div><button id="sim" class="btn btn-sm btn-outline-primary mt-2"><i class="bi bi-play"></i> Simulate (demo)</button>
+<a class="btn btn-sm btn-danger mt-2" href="tel:112" id="call"><i class="bi bi-telephone"></i> Emergency only: call 112</a>
+{% if u.role=="admin" %}<form method="post" action="/live/pin" class="mt-2">{{tok()}}<small>Choose a stop, click its place on the map, then save.</small><select name="name" class="form-select">{% for s in stops %}<option>{{s}}</option>{% endfor %}</select><input type="hidden" name="lat" id="lat"><input type="hidden" name="lng" id="lng"><button class="btn btn-sm btn-success">Save stop location</button></form>{% endif %}</div>
+<div data-s="tree" class="card"><h5><i class="bi bi-diagram-3"></i> Bus map</h5>{% for n,r in routes.items() %}<div class="node c{{loop.index0%4}}">Route {{n}}: {{r[0]}}</div><div class="branch">{% for b in buses if b.route==(n-1)%4+1 %}<div><b><i class="bi bi-bus-front"></i> {{b.number}}</b>{% for x in staff if x.bus_id==b.id %}<div class="leaf">{{x.role|title}}: {{x.name}} {{'🟢' if x.id in on else '⚪'}}</div>{% endfor %}</div>{% endfor %}</div>{% endfor %}</div>
+{% if u.role=="admin" %}<div data-s="log" class="card"><h5><i class="bi bi-clock-history"></i> Sign in, sign out, duty and call taps</h5>{% for e in events %}<div>{{e.at.strftime("%d-%m %I:%M %p")}} · {{e.who}} · {{e.kind}}</div>{% endfor %}</div>{% endif %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"><script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+const colors=["#ff6b6b","#ffd93d","#4d96ff","#6bcb77"],tokv="{{session.csrf}}",routes={{routes|tojson}};
+const post=(u,o={})=>fetch(u,{method:"POST",body:new URLSearchParams({csrf:tokv,...o})});
+addEventListener("DOMContentLoaded",()=>{
+ for(const [id,type,d] of [["duty","pie",{{duty_chart|tojson}}],["rt","bar",{{per_route|tojson}}]])
+  new Chart(document.getElementById(id),{type,data:{labels:Object.keys(d),datasets:[{label:"Count",data:Object.values(d),backgroundColor:colors}]}});
+ const map=L.map("map").setView([10.81,78.69],12),layer=L.layerGroup().addTo(map);
+ L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",{attribution:"© OpenStreetMap"}).addTo(map);
+ const dir=document.getElementById("dir"),pick=document.getElementById("pick"),state=document.getElementById("state");let data={pins:{},buses:{}},timer,fitted;
+ const path=()=>routes[+pick.selectedOptions[0].dataset.r+ +dir.value][1].filter(n=>data.pins[n]).map(n=>data.pins[n]);
+ const icon=L.divIcon({html:"🚌",className:"mk"});
+ function draw(){layer.clearLayers();document.querySelectorAll(".crew").forEach(e=>e.hidden=e.dataset.b!=pick.value);
+  for(const n of routes[+pick.selectedOptions[0].dataset.r+ +dir.value][1])if(data.pins[n])L.circleMarker(data.pins[n],{radius:6}).bindTooltip(n).addTo(layer);
+  const line=path();if(line.length>1){L.polyline(line).addTo(layer);const key=pick.value+dir.value;if(key!==fitted&&document.getElementById("map").offsetWidth){map.fitBounds(line);fitted=key}}const p=data.buses[pick.value];if(p){L.marker(p,{icon}).addTo(layer);map.panTo(p)}state.textContent=p?"Live GPS from driver":"No live location right now"}
+ async function load(){data=await (await fetch("/live/data")).json();if(!timer)draw()}
+ dir.onchange=pick.onchange=()=>{clearInterval(timer);timer=0;draw()};
+ document.getElementById("sim").onclick=()=>{const p=path();if(p.length<2){state.textContent="Admin must save at least 2 stop locations on this route";return}
+  clearInterval(timer);draw();const m=L.marker(p[0],{icon}).addTo(layer);let t=0;state.textContent="SIMULATED movement, not real GPS";
+  timer=setInterval(()=>{t=(t+.05)%(p.length-1);const i=Math.floor(t),f=t-i;m.setLatLng([0,1].map(k=>p[i][k]+(p[i+1][k]-p[i][k])*f))},300)};
+ map.on("click",e=>{const a=document.getElementById("lat");if(a){a.value=e.latlng.lat;document.getElementById("lng").value=e.latlng.lng;layer.addLayer(L.marker(e.latlng))}});
+ document.getElementById("call").onclick=()=>post("/live/call");
+ function tab(){let h=location.hash.slice(1)||sessionStorage.tab||"over";if(!document.querySelector(`[data-t="${h}"]`))h="over";sessionStorage.tab=h;
+  document.querySelectorAll("[data-s]").forEach(e=>e.classList.toggle("d-none",e.dataset.s!==h));
+  document.querySelectorAll("[data-t]").forEach(a=>a.classList.toggle("on",a.dataset.t===h));setTimeout(()=>{map.invalidateSize();if(h==="live"&&!timer)draw()},50)}
+ document.querySelectorAll(".find").forEach(i=>i.oninput=()=>i.parentElement.querySelectorAll(".item").forEach(e=>e.classList.toggle("d-none",!e.textContent.toLowerCase().includes(i.value.toLowerCase()))));
+ addEventListener("hashchange",tab);tab();load();setInterval(load,5000);
+ const g=document.getElementById("gps");if(g){if(!navigator.geolocation||!isSecureContext)g.textContent="GPS needs HTTPS (see README).";
+  else navigator.geolocation.watchPosition(p=>{post("/live/gps",{lat:p.coords.latitude,lng:p.coords.longitude});g.textContent="Sharing live location"},()=>g.textContent="Allow location access to share.",{enableHighAccuracy:true})}
+});
+</script>
+{% endblock %}

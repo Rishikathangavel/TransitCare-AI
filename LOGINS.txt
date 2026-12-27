@@ -1,0 +1,48 @@
+All passwords: Demo@123
+
+Admin portal: admin@demo.in
+Passenger portal: passenger@demo.in
+
+Driver portal
+driver1@demo.in  Arun Kumar
+driver2@demo.in  Prakash
+driver3@demo.in  Vignesh
+driver4@demo.in  Saravanan
+driver5@demo.in  Rajesh
+driver6@demo.in  Manikandan
+driver7@demo.in  Senthil
+driver8@demo.in  Ramesh
+driver9@demo.in  Ganesh
+driver10@demo.in  Velu
+driver11@demo.in  Kumaresan
+driver12@demo.in  Ashok
+driver13@demo.in  Mohan
+driver14@demo.in  Selvam
+driver15@demo.in  Raja
+driver16@demo.in  Anand
+driver17@demo.in  Bharath
+driver18@demo.in  Gokul
+driver19@demo.in  Naveen
+driver20@demo.in  Santhosh
+
+Conductor portal
+conductor1@demo.in  Karthik
+conductor2@demo.in  Suresh
+conductor3@demo.in  Balamurugan
+conductor4@demo.in  Dinesh
+conductor5@demo.in  Murugan
+conductor6@demo.in  Ajith
+conductor7@demo.in  Vimal
+conductor8@demo.in  Sathish
+conductor9@demo.in  Deepak
+conductor10@demo.in  Muthu
+conductor11@demo.in  Kannan
+conductor12@demo.in  Siva
+conductor13@demo.in  Hari
+conductor14@demo.in  Vinoth
+conductor15@demo.in  Babu
+conductor16@demo.in  Irfan
+conductor17@demo.in  Joseph
+conductor18@demo.in  Lokesh
+conductor19@demo.in  Madhan
+conductor20@demo.in  Praveen

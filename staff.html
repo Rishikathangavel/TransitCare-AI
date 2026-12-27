@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% block body %}<a href="/dashboard" class="btn btn-light mb-2"><i class="bi bi-arrow-left"></i> Back</a>
+<div class="card"><h3><i class="bi bi-person-badge"></i> {{s.name}}</h3><div>{{s.role|title}} · {{s.emp}} · {{s.email}}</div>
+<div>Experience: {{years}} years (demo data)</div><div>Bus: {{s.bus.number if s.bus else 'Reserve, no bus'}}{% if s.bus %}, Route {{s.bus.route}} and return Route {{s.bus.route+4}}{% endif %}</div>
+<div>Duty: {{'On' if onduty else 'Off'}}</div><div>{{note}}</div></div>
+{% if u.role=="admin" %}<form method="post" class="card"><input type="hidden" name="csrf" value="{{session.csrf}}">
+Name<input name="name" value="{{s.name}}" class="form-control">Experience (years)<input name="years" type="number" value="{{years}}" class="form-control">
+Bus (the current person on that bus swaps with this one)<select name="bus_id" class="form-select"><option value="">Reserve</option>{% for b in buses %}<option value="{{b.id}}" {{'selected' if s.bus_id==b.id}}>{{b.number}}</option>{% endfor %}</select>
+Duty<select name="duty" class="form-select"><option value="1">On duty</option><option value="0" {{'selected' if not onduty}}>Off duty</option></select>
+Account<select name="active" class="form-select"><option value="1">Active</option><option value="0" {{'selected' if not s.active}}>Disabled</option></select>
+Note<input name="note" value="{{note}}" class="form-control"><button class="btn btn-success mt-2">Save</button></form>{% endif %}{% endblock %}
